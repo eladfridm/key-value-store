@@ -1,26 +1,27 @@
 # key-value-store-project
-Dependenciless key value store written in Java accessed over HTTP. 
+Dependency free key value store written in Java accessed over HTTP. 
 
 ## Purpose 
-Store items on a separate server, have easy access to permanent storage, and allow for multiple different edits to occur at the same time
+Store items on a separate server, have easy access to permanent storage, and allow for multiple concurrent clients
 
 ## How it works
 - Client sends command over http(Can be either 'PUT', 'GET', or 'DELETE')
-- All commands are writes 
-- Writes are appended to a log file and then update our server's live hashmap
+- All commands except 'GET' are writes
+- Writes are appended to a log file first and then update our server's live hashmap
 - Upon completion of a write and hashmap update the server returns success indicating expected behavior 
-- Reads return "Not found..." or a value given |'GET' key| command
+- Reads return not found or a value given 'GET' command 
   
 ## Startup
-- On server startup, log file is read and data is then adjusts the live hashmap based on this
-- Server keeps a live count of non 'PUT' commands found in log file 
+- On server startup, the log file is replayed in order to build the live hashmap 
+- Server keeps a live count of redundant records
 
 ## Cleaning 
-- If our non 'PUT' command count goes above a threshold the server writes all of the hashmap's contents to an empty file as 'PUT' commands
-- It then removes our old file and makes the new file our main log
+- If our redundant records count goes above a threshold the server writes all of the hashmap's contents to a new file as 'PUT' commands
+- It then forces this to disk and renames are new file over the old one 
 - Counter is reset
-{All commands are delayed held while this is completed} 
+- Writes are blocked while cleaning runs
 
 ## Limitations 
-- limited to a single node
+- Limited to a single node
+- Must fit in memory 
 
